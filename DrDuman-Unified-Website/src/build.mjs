@@ -92,8 +92,8 @@ ${limb ? `<div class="meter" aria-hidden="true"><p><strong data-mm>0</strong> ${
 <div class="ch-cta"><a class="btn brass" href="${wa(c.waAbout + r.name)}" target="_blank" rel="noopener">${waIcon}<span>${limb ? c.wa : c.mapAsk}</span></a>${limb ? `<a class="link" href="${r.href}">${c.limbMore}</a>` : ''}</div></div></div></section>`;
   };
   return `<div class="cover"><div class="cover-photo"><img src="../assets/doctor-portrait.jpg" width="1100" height="1332" alt="${esc(c.portraitAlt)}"></div>
-<div class="cover-sign"><p class="sig" dir="ltr" lang="tr" aria-hidden="true"><span>Muhammed Duman</span><svg viewBox="0 0 600 40" preserveAspectRatio="none"><path d="M6 26c90-14 210-18 330-12 96 5 170 9 258-6" pathLength="1"/></svg></p>
-<p class="cover-name">${c.doctor}</p><p class="cover-title">${c.title}</p><p class="cover-lic">${c.licenceNo} <bdi>${site.licence}</bdi></p><p class="scroll">${c.enter}</p></div></div>
+<div class="cover-sign"><p class="sig" dir="ltr" lang="tr" aria-hidden="true"><span>Muhammed Duman</span><svg viewBox="0 0 600 60" preserveAspectRatio="none"><path d="M4 30C120 8 330 4 596 20C430 24 250 34 120 52" pathLength="1"/></svg></p>
+<div class="cover-id"><p class="cover-name">${c.doctor}</p><p class="cover-title">${c.title}</p><p class="cover-lic">${c.licence}<br>${c.licenceNo} <bdi>${site.licence}</bdi></p></div><p class="scroll">${c.enter}</p></div></div>
 <div class="tour"><div class="stage" data-stage="tour"></div><div class="cover-space" data-stop="cover"></div>
 <nav class="rail" aria-label="${c.tour}"><div>${order.map(id => `<a href="#ch-${id}" data-rail="${id}" aria-label="${esc(by(id).name)}"><span>${by(id).name}</span></a>`).join('')}</div></nav>
 <section class="hero" data-stop="hero"><div class="hero-text"><h1>${c.heroH}</h1><p class="lead">${c.heroP}</p>

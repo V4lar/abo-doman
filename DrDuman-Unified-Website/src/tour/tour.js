@@ -140,27 +140,29 @@ function grain() {
   return t;
 }
 const GRAIN = { value: null };
+const SPOT = { value: new THREE.Vector4(0, 0, 0, 0) }; // the sore area, lit on the bone itself: xyz and strength
 const NM = { value: new THREE.Matrix3() }; // bones never rotate, so one matrix serves them all
 function boneMaterial(kind) {
   const m = new THREE.MeshStandardMaterial({ roughness: kind === 'disc' ? .42 : .62, metalness: 0 });
   m.userData.u = { uLit: { value: 1 }, uHot: { value: 0 } };
   const soft = kind === 'disc' ? 1 : kind === 'cart' ? .7 : 0;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, m.userData.u, { uSoft: { value: soft }, uNM: NM, uGrain: GRAIN });
+    Object.assign(s.uniforms, m.userData.u, { uSoft: { value: soft }, uNM: NM, uGrain: GRAIN, uSpot: SPOT });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAo;varying float vAo;varying vec3 vP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=aAo;vP=position*20.;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo;varying vec3 vP;uniform float uLit,uHot,uSoft;uniform mat3 uNM;uniform mediump sampler3D uGrain;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo;varying vec3 vP;uniform float uLit,uHot,uSoft;uniform mat3 uNM;uniform mediump sampler3D uGrain;uniform vec4 uSpot;')
       .replace('#include <color_fragment>', `#include <color_fragment>
 float occ=smoothstep(.08,.86,vAo);float g=texture(uGrain,vP*vec3(.375,.2,.375)).a;vec4 fine=texture(uGrain,vP*vec3(1.7,.95,1.7));float pore=fine.a;
 vec3 ivory=mix(vec3(.86,.77,.61),vec3(.95,.89,.78),smoothstep(.2,.75,g));ivory*=mix(.86,1.04,pore);
 ivory=mix(ivory,vec3(.62,.72,.80),uSoft*.75);
 ivory=mix(vec3(.36,.19,.10)*ivory*1.3,ivory,mix(.25,1.,occ));
-diffuseColor.rgb=mix(ivory,vec3(.93,.60,.17)*mix(.7,1.1,pore),uHot*.85);`)
+diffuseColor.rgb=mix(ivory,vec3(.93,.60,.17)*mix(.7,1.1,pore),uHot*.85);
+float sore=uSpot.w*smoothstep(.46,.06,distance(vP,uSpot.xyz));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.16,.10)*mix(.8,1.1,pore),sore*.82);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 normal=normalize(normal-uNM*((fine.rgb-.5)*.62*(1.-uSoft*.8)));`)
       // Bones that are faded to film skip the lighting altogether.
       .replace('#include <lights_fragment_begin>', 'if(uLit>.004){\n#include <lights_fragment_begin>').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n}')
-      .replace('#include <opaque_fragment>', `float shade=mix(.16,1.,occ);outgoingLight*=shade;
+      .replace('#include <opaque_fragment>', `float shade=mix(.16,1.,occ);outgoingLight*=shade;outgoingLight+=vec3(.95,.20,.08)*sore*sore*.5;
 float rim=pow(1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.),2.4);
 vec3 film=vec3(.020,.034,.072)+vec3(.12,.21,.40)*rim*.85*shade+vec3(.05,.08,.15)*shade*.35;
 outgoingLight=mix(film,outgoingLight,uLit);
@@ -264,7 +266,7 @@ function start() {
   const flat = s => [...s.at, ...s.pt, ...NUM.map(k => s[k]), ...KEYS.map(k => s.lit[k] || 0), ...KEYS.map(k => s.hot[k] || 0), ...GLOW.map(k => s.glow[k] || 0)];
   const cur = { at: [0, 0, 0], pt: [0, 0, 0], lit: {}, hot: {}, glow: {} };
   const unflat = v => { for (let i = 0; i < 3; i++) { cur.at[i] = v[i]; cur.pt[i] = v[3 + i]; } NUM.forEach((k, i) => cur[k] = v[6 + i]); KEYS.forEach((k, i) => { cur.lit[k] = v[N0 + i]; cur.hot[k] = v[N0 + NK + i]; }); GLOW.forEach((k, i) => cur.glow[k] = v[N0 + 2 * NK + i]); return cur; };
-  const pin = document.createElement('i'), spot = new THREE.Vector3(); pin.className = 'pin'; pin.setAttribute('aria-hidden', 'true'); let pinOn = '';
+  const pin = document.createElement('i'), spot = new THREE.Vector3(); pin.className = 'pin'; pin.setAttribute('aria-hidden', 'true'); const card = document.createElement('div'); card.className = 'spot-card'; card.setAttribute('aria-hidden', 'true'); card.innerHTML = '<strong></strong><span></span>'; let cardW = 0, cardH = 0; let pinOn = '';
 
   let w = 0, h = 0, ratio = Math.min(devicePixelRatio || 1, small.matches ? 1.75 : 2);
   function size_() {
@@ -278,10 +280,18 @@ function start() {
     cam.lookAt(...s.at);
     if (mode === 'tour') { const side = rtl ? 1 : -1; if (portrait) cam.setViewOffset(w, h, 0, h * (s.d > 30 ? .15 : .21), w, h); else cam.setViewOffset(w, h, side * w * .17, 0, w, h); } else cam.clearViewOffset();
     cam.updateProjectionMatrix(); rig.position.set(...s.at); rig.rotation.y = az; // the light travels with the viewer
-    cam.updateMatrixWorld(); NM.value.setFromMatrix4(cam.matrixWorldInverse); pose(s); renderer.render(scene, cam);
+    cam.updateMatrixWorld(); NM.value.setFromMatrix4(cam.matrixWorldInverse); pose(s); SPOT.value.set(s.pt[0], s.pt[1], s.pt[2], clamp(s.pin * 1.4 - .3)); renderer.render(scene, cam);
     const o = clamp(s.pin * 1.6 - .6).toFixed(2);
-    if (o > 0) { spot.set(...s.pt).project(cam); pin.style.transform = `translate3d(${((spot.x * .5 + .5) * w).toFixed(1)}px,${((.5 - spot.y * .5) * h).toFixed(1)}px,0)`; }
-    if (o !== pinOn) { pinOn = o; pin.style.opacity = o; }
+    if (o > 0) {
+      spot.set(...s.pt).project(cam); const px = (spot.x * .5 + .5) * w, py = (.5 - spot.y * .5) * h;
+      pin.style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0)`;
+      // The card rides beside the spot, on the side away from the text, and never leaves the stage.
+      let x, y, under = portrait;
+      if (portrait) { x = clamp(px - cardW / 2, 12, w - cardW - 12); y = py - cardH - 46; if (y < 76) y = py + 46; }
+      else { const side = rtl ? -1 : 1, want = side > 0 ? px + 92 : px - 92 - cardW, lo = rtl ? 150 : w * .45, hi = (rtl ? w * .55 : w - 150) - cardW; x = clamp(want, lo, Math.max(lo, hi)); under = Math.abs(x - want) > 30; y = under ? py + 58 : py - 30; y = clamp(y, 84, h - cardH - 20); }
+      card.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; if (card.__u !== under) { card.__u = under; card.classList.toggle('under', under); }
+    }
+    if (o !== pinOn) { pinOn = o; pin.style.opacity = o; card.style.opacity = o; }
   }
 
   // Map scroll positions to frames.
@@ -356,7 +366,7 @@ function start() {
       if (el.__top <= y + vh * .5 && el.dataset.stop !== 'cover') on = el.dataset.stop;
       if (el.__items) { // the complaint the camera is on, or none while the chapter title is up
         const k = Math.min(el.__items.length - 1, Math.floor(clamp((pos - el.__top) / (el.__run || 1)) * el.__T - INTRO - REACH * .4));
-        if (k !== el.__k) { el.__k = k; el.__items.forEach((li, i) => li.classList.toggle('on', i === k)); el.__notes.forEach((n, i) => n.classList.toggle('on', i === k + 1)); }
+        if (k !== el.__k) { el.__k = k; el.__items.forEach((li, i) => li.classList.toggle('on', i === k)); el.__notes.forEach((n, i) => n.classList.toggle('on', i === k + 1)); if (k >= 0) { card.firstChild.textContent = el.__items[k].textContent; card.lastChild.textContent = el.__notes[k + 1].firstChild.textContent.trim(); cardW = card.offsetWidth; cardH = card.offsetHeight; dirty = true; } }
       }
       if (el.__text) { const o = calm ? 1 : clamp(Math.min((y - el.__top) / vh + .75, 1.62 - (y - el.__top - el.__run) / vh * 2.4) * 1.6), v = o.toFixed(2); if (el.__o !== v) { el.__o = v; el.__text.style.opacity = v; } }
     }
@@ -377,7 +387,7 @@ function start() {
     toggle.addEventListener('click', () => { calm = !calm; dirty = true; glide(); document.documentElement.classList.toggle('calm', calm); try { localStorage.setItem('tour-motion', calm ? 'off' : 'on'); } catch {} show(); }); show();
   }
 
-  host.appendChild(canvas); host.appendChild(pin); size_(); glide(); document.documentElement.classList.toggle('calm', calm);
+  host.appendChild(canvas); host.appendChild(pin); host.appendChild(card); size_(); glide(); document.documentElement.classList.toggle('calm', calm);
   new ResizeObserver(() => { const b = host.getBoundingClientRect(); if (Math.round(b.width) !== w || Math.round(b.height) !== h) size_(); else { marks = null; dirty = true; } }).observe(host); addEventListener('load', () => { marks = null; dirty = true; }); document.fonts?.ready.then(() => { marks = null; dirty = true; });
 
   // The lengthening page drives the same model with a slider.
