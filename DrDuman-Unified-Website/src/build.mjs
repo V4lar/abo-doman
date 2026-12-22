@@ -40,7 +40,7 @@ ${langs.map(x => `<link rel="alternate" hreflang="${x}" href="${url(x)}">`).join
 <meta name="theme-color" content="#151F38">
 <link rel="icon" href="../assets/mark.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts(l)}&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts(l)}${three ? '&family=Mrs+Saint+Delafield' : ''}&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 <script>document.documentElement.classList.add("js")</script>
 ${schema ? `<script type="application/ld+json">${JSON.stringify(schema)}</script>` : ''}
@@ -75,23 +75,26 @@ ${body}
 // Regions on the figure: every area of the body, plus limb lengthening.
 const mapRegions = l => {
   const c = copy[l];
-  const r = areas.map(a => ({ id: a.id, name: a[l][0], hint: a[l][1], href: `conditions.html#${a.id}`, items: a.items.map(i => ({ name: i[l][0], href: `conditions.html#${i.id}` })) }));
+  const r = areas.map(a => ({ id: a.id, name: a[l][0], hint: a[l][1], href: `conditions.html#${a.id}`, items: a.items.map(i => ({ id: i.id, name: i[l][0], text: i[l][1], href: `conditions.html#${i.id}` })) }));
   r.splice(5, 0, { id: 'limb', name: c.limbName, hint: c.limbHint, href: 'limb-lengthening.html', items: c.methods.map(m => ({ name: m[0], href: 'limb-lengthening.html#methods' })) });
   return r;
 };
 
 // Scroll tour: each chapter is a camera stop in src/tour/tour.js.
-const order = ['spine', 'shoulder', 'fractures', 'hip', 'limb', 'knee', 'foot'];
+const order = ['spine', 'shoulder', 'hip', 'limb', 'knee', 'foot', 'fractures'];
 const still = (id, alt = '') => `<img class="still-img" src="../assets/stills/${id}.webp" width="1000" height="1100" alt="${esc(alt)}" loading="lazy">`;
 const tour = l => {
   const c = copy[l], rs = mapRegions(l), by = id => rs.find(r => r.id === id);
   const chapter = id => {
     const r = by(id), limb = id === 'limb';
-    return `<section class="ch" id="ch-${id}" data-stop="${id}" aria-labelledby="h-${id}"><div class="ch-in">${still(id)}<div class="ch-text"><h2 id="h-${id}">${limb ? c.limbH : r.name}</h2><p>${limb ? c.limbLead : r.hint}</p>
-${limb ? `<div class="meter" aria-hidden="true"><p><strong data-mm>0</strong> ${c.mm}</p><p>${c.day} <span data-day>7</span></p></div><ol class="phases" data-phases><li class="on">${c.phase0}</li><li>${c.phase1}</li><li>${c.phase2}</li></ol><p class="fine">${c.limbNote}</p>` : `<ul class="conds">${r.items.map(x => `<li><a href="${x.href}">${x.name}</a></li>`).join('')}</ul>`}
+    return `<section class="ch" id="ch-${id}" data-stop="${id}"${limb ? '' : ` style="--n:${r.items.length}"`} aria-labelledby="h-${id}"><div class="ch-in">${still(id)}<div class="ch-text"><h2 id="h-${id}">${limb ? c.limbH : r.name}</h2>${limb ? `<p>${c.limbLead}</p>` : ''}
+${limb ? `<div class="meter" aria-hidden="true"><p><strong data-mm>0</strong> ${c.mm}</p><p>${c.day} <span data-day>7</span></p></div><ol class="phases" data-phases><li class="on">${c.phase0}</li><li>${c.phase1}</li><li>${c.phase2}</li></ol><p class="fine">${c.limbNote}</p>` : `<ul class="conds">${r.items.map(x => `<li data-item="${x.id}"><a href="${x.href}">${x.name}</a></li>`).join('')}</ul><div class="notes"><p class="on" data-note>${r.hint}</p>${r.items.map(x => `<p data-note>${x.text} <a href="${x.href}">${c.more}</a></p>`).join('')}</div><p class="fine illus">${c.illus}</p>`}
 <div class="ch-cta"><a class="btn brass" href="${wa(c.waAbout + r.name)}" target="_blank" rel="noopener">${waIcon}<span>${limb ? c.wa : c.mapAsk}</span></a>${limb ? `<a class="link" href="${r.href}">${c.limbMore}</a>` : ''}</div></div></div></section>`;
   };
-  return `<div class="tour"><div class="stage" data-stage="tour"></div>
+  return `<div class="cover"><div class="cover-photo"><img src="../assets/doctor-portrait.jpg" width="1100" height="1332" alt="${esc(c.portraitAlt)}"></div>
+<div class="cover-sign"><p class="sig" dir="ltr" lang="tr" aria-hidden="true"><span>Muhammed Duman</span><svg viewBox="0 0 600 40" preserveAspectRatio="none"><path d="M6 26c90-14 210-18 330-12 96 5 170 9 258-6" pathLength="1"/></svg></p>
+<p class="cover-name">${c.doctor}</p><p class="cover-title">${c.title}</p><p class="cover-lic">${c.licenceNo} <bdi>${site.licence}</bdi></p><p class="scroll">${c.enter}</p></div></div>
+<div class="tour"><div class="stage" data-stage="tour"></div><div class="cover-space" data-stop="cover"></div>
 <nav class="rail" aria-label="${c.tour}"><div>${order.map(id => `<a href="#ch-${id}" data-rail="${id}" aria-label="${esc(by(id).name)}"><span>${by(id).name}</span></a>`).join('')}</div></nav>
 <section class="hero" data-stop="hero"><div class="hero-text"><h1>${c.heroH}</h1><p class="lead">${c.heroP}</p>
 <div class="acts">${waBtn(c, c.waMsg, c.wa, 'brass')}<a class="link" href="#doctor">${c.heroMap}</a></div></div>

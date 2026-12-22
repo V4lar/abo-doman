@@ -45,7 +45,53 @@ const STOPS = {
   foot: [{ one: 1, p: 0, at: [-1.0, 0.55, 0.1], az: -1.35, el: 0.22, d: 5.4, lit: { foot: 1, shin: 1 } }, { one: 1, p: 1, at: [-1.0, 0.5, 0.15], az: -0.7, el: 0.4, d: 5, lit: { foot: 1, shin: 1 } }],
   whole: [{ p: 0, at: [0, 8.75, 0], az: 0.2, el: 0.02, d: 42, lit: ALL }],
 };
-const norm = f => ({ one: 0, open: 0, f: 12, grow: 0, hot: {}, ...f });
+STOPS.cover = [{ p: 0, at: [0, 11.2, -0.3], az: -3.3, el: 0.06, d: 27, lit: { spine: .35, ribs: .12, hip: .1 }, hot: { spine: .2 } }];
+
+// One stop per complaint. Each inherits the light of its chapter and adds a camera, a pin on the exact spot (pt)
+// and, where it helps, a small change to the model: bend (scoliosis), hump (kyphosis), slip, lux (shoulder out of joint).
+// glow lights single bones in brass. The drawings are illustrative, not diagnostic.
+const ITEMS = {
+  spine: {
+    scoliosis: { at: [0, 11.5, -0.6], az: -3.14, el: 0.03, d: 10.5, open: 0, bend: 1, lit: { spine: 1, ribs: .07, hip: .3, skull: .2 }, hot: { spine: .3 } },
+    kyphosis: { at: [0, 12.2, -0.6], az: -2.45, el: 0.05, d: 9.2, open: 0, hump: 1, lit: { spine: 1, ribs: .07, skull: .25 }, hot: { spine: .3 } },
+    stenosis: { at: [0, 9.6, -0.45], az: -2.7, el: 0.02, d: 4.6, open: 1, f: 22.5, lit: { spine: 1, hip: .2 }, glow: { d_l4: 1, d_l3: .5 }, pt: [0, 9.56, -0.62], pin: 1 },
+    spondylolisthesis: { at: [0, 9.6, -0.4], az: -2.25, el: 0.03, d: 5.2, open: 0, slip: 1, lit: { spine: 1, hip: .2 }, glow: { v_l4: 1 }, pt: [-0.1, 9.72, -0.72], pin: 1 },
+    'spine-fractures': { at: [0, 10.85, -0.5], az: -3.0, el: 0.02, d: 5, open: .7, f: 18, lit: { spine: 1, ribs: .1 }, pt: [0, 10.92, -0.8], pin: 1 },
+  },
+  shoulder: {
+    'rotator-cuff': { at: [-1.75, 13.2, -0.4], az: -0.95, el: 0.42, d: 4.3, glow: { humerusR: .3 }, pt: [-1.98, 13.42, -0.36], pin: 1 },
+    'frozen-shoulder': { at: [-1.7, 13.1, -0.4], az: -0.3, el: 0.05, d: 4.5, pt: [-1.6, 13.16, -0.28], pin: 1 },
+    'shoulder-dislocation': { at: [-1.7, 13.0, -0.3], az: 0.12, el: -0.08, d: 4.7, lux: 1, glow: { humerusR: .45 }, pt: [-1.5, 13.0, -0.22], pin: 1 },
+    'shoulder-replacement': { at: [-1.72, 13.2, -0.35], az: -0.6, el: 0.16, d: 3.9, glow: { humerusR: .55, scapulaR: .25 }, pt: [-1.74, 13.24, -0.24], pin: 1 },
+  },
+  hip: {
+    'hip-replacement': { at: [-0.9, 8.3, -0.2], az: -0.3, el: 0.05, d: 4.7, glow: { femurUR: .5, pelvisR: .2 }, pt: [-0.9, 8.26, -0.12], pin: 1 },
+    'hip-fractures': { at: [-1.05, 8.1, -0.2], az: 0.16, el: -0.04, d: 4.2, glow: { femurUR: .3 }, pt: [-1.12, 8.06, -0.14], pin: 1 },
+  },
+  knee: {
+    'knee-replacement': { at: [-0.78, 4.15, -0.3], az: -0.12, el: 0.05, d: 4.3, glow: { femurDR: .35, tibiaR: .35 }, pt: [-0.78, 4.08, -0.14], pin: 1 },
+    'partial-knee': { at: [-0.7, 4.1, -0.35], az: 0.55, el: 0.04, d: 4, glow: { tibiaR: .3 }, pt: [-0.52, 4.09, -0.3], pin: 1 },
+    meniscus: { at: [-0.8, 4.1, -0.38], az: -1.0, el: 0.3, d: 3.9, pt: [-1.0, 4.09, -0.36], pin: 1 },
+    cartilage: { at: [-0.8, 4.2, -0.3], az: -1.45, el: 0.02, d: 3.9, glow: { femurDR: .4 }, pt: [-0.98, 4.24, -0.2], pin: 1 },
+    acl: { at: [-0.78, 4.15, -0.4], az: -2.75, el: 0.06, d: 4.1, pt: [-0.76, 4.16, -0.55], pin: 1 },
+  },
+  foot: {
+    'hallux-valgus': { at: [-0.9, 0.2, 0.5], az: 0.5, el: 0.72, d: 4.5, glow: { footR: .25 }, pt: [-0.7, 0.16, 0.74], pin: 1 },
+    'hallux-rigidus': { at: [-0.85, 0.25, 0.6], az: 1.3, el: 0.14, d: 3.7, pt: [-0.66, 0.2, 0.76], pin: 1 },
+    'ankle-arthroscopy': { at: [-0.88, 0.75, -0.25], az: -0.5, el: 0.16, d: 4.1, pt: [-0.86, 0.74, -0.16], pin: 1 },
+  },
+  fractures: {
+    _intro: { at: [-0.6, 8.6, 0], az: -0.35, el: 0.03, d: 25, lit: { ...ALL, skull: .5, ribs: .5 } },
+    'clavicle-shoulder': { at: [-0.9, 13.4, 0], az: -0.25, el: 0.26, d: 4.8, lit: { shoulderR: 1, armR: .6, ribs: .2 }, glow: { clavicleR: .6 }, pt: [-0.85, 13.56, 0.16], pin: 1 },
+    'arm-wrist': { at: [-2.4, 8.9, 0], az: -0.7, el: 0.05, d: 5.4, lit: { armR: 1 }, glow: { forearmR: .45 }, pt: [-2.45, 8.42, 0.02], pin: 1 },
+    'femur-patella': { at: [-0.85, 5.6, -0.3], az: -0.5, el: 0.04, d: 7.2, one: .85, lit: { femur: 1, knee: 1, hip: .3, shin: .3 }, pt: [-0.98, 6.0, -0.16], pin: 1 },
+    'tibia-fibula': { at: [-0.8, 2.4, -0.4], az: -0.4, el: 0.05, d: 6.6, one: 1, lit: { shin: 1, knee: .5, foot: .5 }, pt: [-0.78, 2.5, -0.2], pin: 1 },
+    'ankle-heel': { at: [-1.0, 0.55, -0.1], az: -1.9, el: 0.16, d: 5.6, one: 1, lit: { foot: 1, shin: 1 }, pt: [-1.02, 0.3, -0.82], pin: 1 },
+  },
+};
+const GLOW = [...new Set(Object.values(ITEMS).flatMap(c => Object.values(c)).flatMap(i => Object.keys(i.glow || {})))];
+const norm = f => ({ one: 0, open: 0, f: 12, grow: 0, bend: 0, hump: 0, slip: 0, lux: 0, pin: 0, hot: {}, glow: {}, ...f, pt: f.pt || f.at });
+const INTRO = .3, REACH = .45; // share of one complaint's scroll spent on the chapter title, and on travelling to a spot
 
 function decode() {
   const bin = Uint8Array.from(atob(D.b64), c => c.charCodeAt(0)), out = {};
@@ -198,19 +244,27 @@ function start() {
       else if (b.group === 'spine' || b.group === 'hip' || ['femur', 'knee', 'shin', 'foot'].includes(b.group)) y = low;
       else if (b.group === 'skull') y = spineY(-1, s);
       else y = spineY(b.group === 'ribs' ? 13 : 8, s);
+      if (b.vi !== null) {
+        const v = b.vi, e = (c, w) => Math.exp(-Math.pow((v - c) / w, 2));
+        x -= s.bend * (.44 * e(13.5, 3.4) - .27 * e(20.5, 2.3));
+        z -= s.hump * .36 * e(11.5, 3.6);
+        if (v <= 22) z += s.slip * .15 * e(22, 5);
+      }
+      if (s.lux && /^(humerus|forearm|hand)R$/.test(b.k)) { x += .1 * s.lux; y -= .24 * s.lux; z += .24 * s.lux; }
       if (/^(femurD|patella|tibia|fibula|foot)/.test(b.k)) { const a = gaps[b.k.slice(-1)].axis; x -= a.x * gap; y -= a.y * gap; z -= a.z * gap; }
       b.m.position.set(x, y, z);
-      b.u.uLit.value = (s.lit[b.group] || 0) * (b.leftLeg ? 1 - .94 * s.one : 1); b.u.uHot.value = s.hot[b.group] || 0;
+      b.u.uLit.value = (s.lit[b.group] || 0) * (b.leftLeg ? 1 - .94 * s.one : 1); b.u.uHot.value = Math.max(s.hot[b.group] || 0, s.glow[b.k] || 0);
       if (b.group === 'spine' && s.open > 0 && b.vi !== null && b.k[0] === 'v') b.u.uHot.value = Math.max(b.u.uHot.value, s.open * .9 * Math.exp(-Math.pow((b.vi - s.f) / .75, 2)));
     }
     gaps.L.set(gap, low); gaps.R.set(gap, low);
   }
 
   // A stop as a flat list of numbers, so one smooth curve can run through all of them.
-  const NUM = ['az', 'el', 'd', 'open', 'f', 'grow', 'one'], KEYS = Object.keys(ALL);
-  const flat = s => [...s.at, ...NUM.map(k => s[k]), ...KEYS.map(k => s.lit[k] || 0), ...KEYS.map(k => s.hot[k] || 0)];
-  const cur = { at: [0, 0, 0], lit: {}, hot: {} };
-  const unflat = v => { for (let i = 0; i < 3; i++) cur.at[i] = v[i]; NUM.forEach((k, i) => cur[k] = v[3 + i]); KEYS.forEach((k, i) => { cur.lit[k] = v[10 + i]; cur.hot[k] = v[10 + KEYS.length + i]; }); return cur; };
+  const NUM = ['az', 'el', 'd', 'open', 'f', 'grow', 'one', 'bend', 'hump', 'slip', 'lux', 'pin'], KEYS = Object.keys(ALL), N0 = 6 + NUM.length, NK = KEYS.length;
+  const flat = s => [...s.at, ...s.pt, ...NUM.map(k => s[k]), ...KEYS.map(k => s.lit[k] || 0), ...KEYS.map(k => s.hot[k] || 0), ...GLOW.map(k => s.glow[k] || 0)];
+  const cur = { at: [0, 0, 0], pt: [0, 0, 0], lit: {}, hot: {}, glow: {} };
+  const unflat = v => { for (let i = 0; i < 3; i++) { cur.at[i] = v[i]; cur.pt[i] = v[3 + i]; } NUM.forEach((k, i) => cur[k] = v[6 + i]); KEYS.forEach((k, i) => { cur.lit[k] = v[N0 + i]; cur.hot[k] = v[N0 + NK + i]; }); GLOW.forEach((k, i) => cur.glow[k] = v[N0 + 2 * NK + i]); return cur; };
+  const pin = document.createElement('i'), spot = new THREE.Vector3(); pin.className = 'pin'; pin.setAttribute('aria-hidden', 'true'); let pinOn = '';
 
   let w = 0, h = 0, ratio = Math.min(devicePixelRatio || 1, small.matches ? 1.75 : 2);
   function size_() {
@@ -225,6 +279,9 @@ function start() {
     if (mode === 'tour') { const side = rtl ? 1 : -1; if (portrait) cam.setViewOffset(w, h, 0, h * (s.d > 30 ? .15 : .21), w, h); else cam.setViewOffset(w, h, side * w * .17, 0, w, h); } else cam.clearViewOffset();
     cam.updateProjectionMatrix(); rig.position.set(...s.at); rig.rotation.y = az; // the light travels with the viewer
     cam.updateMatrixWorld(); NM.value.setFromMatrix4(cam.matrixWorldInverse); pose(s); renderer.render(scene, cam);
+    const o = clamp(s.pin * 1.6 - .6).toFixed(2);
+    if (o > 0) { spot.set(...s.pt).project(cam); pin.style.transform = `translate3d(${((spot.x * .5 + .5) * w).toFixed(1)}px,${((.5 - spot.y * .5) * h).toFixed(1)}px,0)`; }
+    if (o !== pinOn) { pinOn = o; pin.style.opacity = o; }
   }
 
   // Map scroll positions to frames.
@@ -236,7 +293,15 @@ function start() {
     for (const el of stops) {
       const top = el.getBoundingClientRect().top + scrollY, run = Math.max(0, el.offsetHeight - vh), text = el.querySelector('.ch-text');
       el.__top = top; el.__run = run; el.__text = el.classList.contains('whole') ? null : text; end = top + el.offsetHeight;
-      STOPS[el.dataset.stop].forEach(f => marks.push({ y: top + f.p * run, s: norm(f), v: flat(norm(f)) }));
+      const id = el.dataset.stop, set = ITEMS[id], lis = [...el.querySelectorAll('[data-item]')], base = STOPS[id][0];
+      let frames = STOPS[id];
+      if (set && lis.length) {
+        const T = INTRO + lis.length, intro = { ...base, ...set._intro };
+        frames = [{ ...intro, p: 0 }, { ...intro, p: INTRO * .6 / T }];
+        lis.forEach((li, i) => { const f = { ...base, ...set[li.dataset.item] }; frames.push({ ...f, p: (INTRO + i + REACH) / T }, { ...f, az: f.az + .1, p: (INTRO + i + 1) / T }); });
+        el.__items = lis; el.__T = T; el.__notes = [...el.querySelectorAll('[data-note]')];
+      }
+      frames.forEach(f => marks.push({ y: top + f.p * run, s: norm(f), v: flat(norm(f)) }));
     }
     // Monotone cubic slopes: the camera keeps its speed through a stop and never overshoots it.
     const n = marks.length, dims = marks[0].v.length;
@@ -276,6 +341,7 @@ function start() {
     if (mode === 'limb') { if (dirty) { dirty = false; shoot(limbState); } return; }
     if (lenis) lenis.raf(t);
     if (document.hidden) return;
+    lift(lenis ? lenis.animatedScroll : scrollY);
     if (!marks) measure();
     const y = lenis ? lenis.animatedScroll : scrollY, dt = Math.min(.05, (t - then) / 1000 || 0); then = t;
     if (y > end) { if (shown !== false) { shown = false; host.style.visibility = 'hidden'; } pos = y; return; }
@@ -287,7 +353,11 @@ function start() {
     pos += step; dirty = false; const s = at(pos); shoot(s); readout(s.grow);
     let on = null;
     for (const el of stops) {
-      if (el.__top <= y + vh * .5) on = el.dataset.stop;
+      if (el.__top <= y + vh * .5 && el.dataset.stop !== 'cover') on = el.dataset.stop;
+      if (el.__items) { // the complaint the camera is on, or none while the chapter title is up
+        const k = Math.min(el.__items.length - 1, Math.floor(clamp((pos - el.__top) / (el.__run || 1)) * el.__T - INTRO - REACH * .4));
+        if (k !== el.__k) { el.__k = k; el.__items.forEach((li, i) => li.classList.toggle('on', i === k)); el.__notes.forEach((n, i) => n.classList.toggle('on', i === k + 1)); }
+      }
       if (el.__text) { const o = calm ? 1 : clamp(Math.min((y - el.__top) / vh + .75, 1.62 - (y - el.__top - el.__run) / vh * 2.4) * 1.6), v = o.toFixed(2); if (el.__o !== v) { el.__o = v; el.__text.style.opacity = v; } }
     }
     if (on !== rail.on) { rail.on = on; rail.forEach(a => a.dataset.rail === on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); }
@@ -304,10 +374,10 @@ function start() {
   const toggle = document.querySelector('[data-motion]');
   if (toggle && reduce) {
     const show = () => { toggle.hidden = false; toggle.textContent = calm ? toggle.dataset.on : toggle.dataset.off; };
-    toggle.addEventListener('click', () => { calm = !calm; dirty = true; glide(); try { localStorage.setItem('tour-motion', calm ? 'off' : 'on'); } catch {} show(); }); show();
+    toggle.addEventListener('click', () => { calm = !calm; dirty = true; glide(); document.documentElement.classList.toggle('calm', calm); try { localStorage.setItem('tour-motion', calm ? 'off' : 'on'); } catch {} show(); }); show();
   }
 
-  host.appendChild(canvas); size_(); glide();
+  host.appendChild(canvas); host.appendChild(pin); size_(); glide(); document.documentElement.classList.toggle('calm', calm);
   new ResizeObserver(() => { const b = host.getBoundingClientRect(); if (Math.round(b.width) !== w || Math.round(b.height) !== h) size_(); else { marks = null; dirty = true; } }).observe(host); addEventListener('load', () => { marks = null; dirty = true; }); document.fonts?.ready.then(() => { marks = null; dirty = true; });
 
   // The lengthening page drives the same model with a slider.
@@ -320,5 +390,20 @@ function start() {
   document.documentElement.classList.add('has-3d');
 }
 
-if (host && D) MeshoptDecoder.ready.then(() => { try { start(); } catch (e) { console.warn('3D view unavailable, using still pictures.', e); document.documentElement.classList.add('no-3d'); } });
-else if (host) document.documentElement.classList.add('no-3d');
+// The opening screen: the doctor's portrait and signature part like two doors as the visitor scrolls.
+const cover = document.querySelector('.cover');
+let lifted = -1;
+function lift(y) {
+  if (!cover) return;
+  const p = clamp(y / (innerHeight * .92)), e = p * p * (3 - 2 * p), v = e.toFixed(4);
+  if (v === lifted) return; lifted = v;
+  cover.style.setProperty('--e', v); cover.style.visibility = e >= 1 ? 'hidden' : '';
+}
+if (cover) {
+  const ink = () => cover.classList.add('inked'), font = document.fonts?.load('1em "Mrs Saint Delafield"');
+  font ? Promise.race([font, new Promise(r => setTimeout(r, 1800))]).then(ink, ink) : ink();
+  lift(scrollY);
+}
+const plain = () => { document.documentElement.classList.add('no-3d'); if (cover) { addEventListener('scroll', () => lift(scrollY), { passive: true }); lift(scrollY); } };
+if (host && D) MeshoptDecoder.ready.then(() => { try { start(); } catch (e) { console.warn('3D view unavailable, using still pictures.', e); plain(); } });
+else if (host) plain();
