@@ -410,7 +410,7 @@ function lift(y) {
   cover.style.setProperty('--e', v); cover.style.visibility = e >= 1 ? 'hidden' : '';
 }
 if (cover) {
-  const ink = () => cover.classList.add('inked'), font = document.fonts?.load('1em "Mrs Saint Delafield"');
+  const ink = () => { cover.classList.add('inked'); setTimeout(() => cover.classList.add('set'), 4600); }, font = document.fonts?.load('1em "Mrs Saint Delafield"');
   font ? Promise.race([font, new Promise(r => setTimeout(r, 1800))]).then(ink, ink) : ink();
   lift(scrollY);
 }

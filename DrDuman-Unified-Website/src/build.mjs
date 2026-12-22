@@ -91,9 +91,9 @@ const tour = l => {
 ${limb ? `<div class="meter" aria-hidden="true"><p><strong data-mm>0</strong> ${c.mm}</p><p>${c.day} <span data-day>7</span></p></div><ol class="phases" data-phases><li class="on">${c.phase0}</li><li>${c.phase1}</li><li>${c.phase2}</li></ol><p class="fine">${c.limbNote}</p>` : `<ul class="conds">${r.items.map(x => `<li data-item="${x.id}"><a href="${x.href}">${x.name}</a></li>`).join('')}</ul><div class="notes"><p class="on" data-note>${r.hint}</p>${r.items.map(x => `<p data-note>${x.text} <a href="${x.href}">${c.more}</a></p>`).join('')}</div><p class="fine illus">${c.illus}</p>`}
 <div class="ch-cta"><a class="btn brass" href="${wa(c.waAbout + r.name)}" target="_blank" rel="noopener">${waIcon}<span>${limb ? c.wa : c.mapAsk}</span></a>${limb ? `<a class="link" href="${r.href}">${c.limbMore}</a>` : ''}</div></div></div></section>`;
   };
-  return `<div class="cover"><div class="cover-photo"><img src="../assets/doctor-portrait.jpg" width="1100" height="1332" alt="${esc(c.portraitAlt)}"></div>
-<div class="cover-sign"><p class="sig" dir="ltr" lang="tr" aria-hidden="true"><span>Muhammed Duman</span><svg viewBox="0 0 600 60" preserveAspectRatio="none"><path d="M4 30C120 8 330 4 596 20C430 24 250 34 120 52" pathLength="1"/></svg></p>
-<div class="cover-id"><p class="cover-name">${c.doctor}</p><p class="cover-title">${c.title}</p><p class="cover-lic">${c.licence}<br>${c.licenceNo} <bdi>${site.licence}</bdi></p></div><p class="scroll">${c.enter}</p></div></div>
+  return `<div class="cover"><div class="cover-photo"><img src="../assets/doctor-cover.jpg" width="1100" height="1332" alt="${esc(c.portraitAlt)}"></div>
+<div class="cover-sign"><p class="sig" dir="ltr" lang="tr" aria-hidden="true"><span>Muhammed Duman</span><svg viewBox="0 0 600 60" preserveAspectRatio="none"><path d="M4 44C150 20 360 8 596 14" pathLength="1"/></svg></p>
+<div class="cover-id"><p class="cover-name">${c.doctor}</p><p class="cover-title">${c.title}</p><p class="cover-lic">${c.licence}<br>${c.licenceNo} <bdi>${site.licence}</bdi></p></div></div><p class="scroll">${c.enter}</p></div>
 <div class="tour"><div class="stage" data-stage="tour"></div><div class="cover-space" data-stop="cover"></div>
 <nav class="rail" aria-label="${c.tour}"><div>${order.map(id => `<a href="#ch-${id}" data-rail="${id}" aria-label="${esc(by(id).name)}"><span>${by(id).name}</span></a>`).join('')}</div></nav>
 <section class="hero" data-stop="hero"><div class="hero-text"><h1>${c.heroH}</h1><p class="lead">${c.heroP}</p>
